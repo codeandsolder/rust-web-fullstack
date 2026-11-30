@@ -53,13 +53,18 @@ jobs:
 
   duplicates:
     if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
-    uses: codeandsolder/ci-workflows/.github/workflows/clone-regression.yml@83ceff49d93d152cd95a1c9d6addb5cf03169477 # main
+    uses: codeandsolder/ci-workflows/.github/workflows/clone-regression.yml@e729629bbe50587a859aecc7da8d606878490e88 # main
+
+  dependency-scan:
+    uses: codeandsolder/ci-workflows/.github/workflows/rust-dependency-gate.yml@e729629bbe50587a859aecc7da8d606878490e88 # main
+    with:
+      working-directories: '["."]'
 
   strict-rust:
     name: Strict Rust
     needs: scope
     if: needs.scope.outputs.postgres-only != 'true'
-    uses: codeandsolder/rust-skills2/.github/workflows/strict-rust.yml@7d0552029497cf094787c3593f804d5bce137c4b # main
+    uses: codeandsolder/rust-skills2/.github/workflows/strict-rust.yml@e58b28de3428ad3bc53dcd7b973f04bcb52aab64 # main
 
   compose-smoke:
     name: PostgreSQL compose smoke
@@ -102,7 +107,7 @@ jobs:
           rustup run 1.94.1 cargo --version
 
       - name: Setup mandatory sccache
-        uses: codeandsolder/ci-workflows/.github/actions/setup-sccache@83ceff49d93d152cd95a1c9d6addb5cf03169477 # main
+        uses: codeandsolder/ci-workflows/.github/actions/setup-sccache@e729629bbe50587a859aecc7da8d606878490e88 # main
         with:
           rust-toolchain: "1.94.1"
       - name: Check native workspace at MSRV
@@ -114,7 +119,7 @@ jobs:
       - &finalize-rust-cache
         name: Finalize mandatory sccache
         if: always()
-        uses: codeandsolder/ci-workflows/.github/actions/finalize-sccache@83ceff49d93d152cd95a1c9d6addb5cf03169477 # main
+        uses: codeandsolder/ci-workflows/.github/actions/finalize-sccache@e729629bbe50587a859aecc7da8d606878490e88 # main
 
   format:
     name: Format and lockfile consistency
@@ -127,7 +132,7 @@ jobs:
       - &resolve-native-compiler
         name: Resolve native quarantined Rust
         id: compiler
-        uses: codeandsolder/ci-workflows/.github/actions/resolve-rust-toolchain@83ceff49d93d152cd95a1c9d6addb5cf03169477 # main
+        uses: codeandsolder/ci-workflows/.github/actions/resolve-rust-toolchain@e729629bbe50587a859aecc7da8d606878490e88 # main
       - &install-native-compiler
         name: Install native Rust toolchain
         run: |
@@ -137,7 +142,7 @@ jobs:
 
       - &setup-native-cache
         name: Setup mandatory sccache
-        uses: codeandsolder/ci-workflows/.github/actions/setup-sccache@83ceff49d93d152cd95a1c9d6addb5cf03169477 # main
+        uses: codeandsolder/ci-workflows/.github/actions/setup-sccache@e729629bbe50587a859aecc7da8d606878490e88 # main
         with:
           rust-toolchain: "${{ steps.compiler.outputs.channel }}"
       - name: Verify lockfile is current
@@ -235,7 +240,7 @@ jobs:
       # --allow-undefined implicitly, so only a real link exercises that policy.
 
       - name: Setup mandatory sccache
-        uses: codeandsolder/ci-workflows/.github/actions/setup-sccache@83ceff49d93d152cd95a1c9d6addb5cf03169477 # main
+        uses: codeandsolder/ci-workflows/.github/actions/setup-sccache@e729629bbe50587a859aecc7da8d606878490e88 # main
         with:
           rust-toolchain: "${{ steps.compiler.outputs.channel }}"
           cache-scope: ${{ format('{0}:{1}:{2}', github.workflow, github.job, toJSON(matrix)) }}
