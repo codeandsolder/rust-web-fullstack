@@ -3,10 +3,21 @@
 set -euo pipefail
 base=${1:-}
 repo=${2:-.}
+event=${3:?event required}
+ref=${4:?ref required}
 postgres_only=false
 compose=true
 compiler_changed=false
 browser_toolchain_changed=false
+if [[ "$event" == merge_group || ( "$event" == push && "$ref" == refs/heads/main ) ]]; then
+  if [[ -z "$base" ]] || ! git -C "$repo" cat-file -e "$base^{commit}" 2>/dev/null; then
+    # A shallow checkout can lack the previous main tip or merge-queue base.
+    # Require the extended suite rather than infer a narrow maintenance change.
+    base=
+    compiler_changed=true
+    browser_toolchain_changed=true
+  fi
+fi
 if [[ -n "$base" ]]; then
   git -C "$repo" cat-file -e "$base^{commit}"
   changes=$(mktemp)
