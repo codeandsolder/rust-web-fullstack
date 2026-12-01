@@ -5,7 +5,7 @@
 # Update: bump the pin hash and re-push.
 #
 # Uses the same Rust digest as the other CI steps for reproducibility.
-FROM rust:1.100-bookworm@sha256:ade39a710ef85f3506cffcfec3e8a24ba090badef1dff2fb798f71d878833fea AS compiler
+FROM rust:1.100-bookworm@sha256:49b7b30d7c9511319995d1d5f6ad7a1859588064d6d8cb67dac487c548d71d86 AS compiler
 WORKDIR /build
 COPY rust-toolchain.toml ./
 RUN rustup show
