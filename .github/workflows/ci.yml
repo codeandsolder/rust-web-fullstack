@@ -2,6 +2,7 @@ name: CI
 
 on:
   push:
+    branches: [main]
     tags: ["v*"]
   pull_request:
   merge_group:
@@ -46,13 +47,13 @@ jobs:
       - name: Classify exact PR merge-tree changes
         id: scope
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || ((github.event_name == 'push' && github.ref == 'refs/heads/main') && github.event.before) || '' }}
         run: |
           bash .github/scripts/test-classify-ci.sh
-          bash .github/scripts/classify-ci.sh "$BASE_SHA"
+          bash .github/scripts/classify-ci.sh "$BASE_SHA" . "$GITHUB_EVENT_NAME" "$GITHUB_REF"
 
   duplicates:
-    if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
+    if: (github.event_name == 'pull_request' || github.event_name == 'merge_group') || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     uses: codeandsolder/ci-workflows/.github/workflows/clone-regression.yml@e729629bbe50587a859aecc7da8d606878490e88 # main
 
   dependency-scan:
@@ -424,3 +425,13 @@ jobs:
         if: always()
         run: ${SCCACHE_PATH} --show-stats
       - *finalize-rust-cache
+
+  merge-gate:
+    name: Full-stack CI merge gate
+    needs: [scope, duplicates, dependency-scan, strict-rust, compose-smoke, msrv, format, clippy, wasm-check, unit-tests, audit, leptos-build, docker-build, e2e-tests]
+    if: ${{ always() }}
+    uses: codeandsolder/ci-workflows/.github/workflows/merge-gate.yml@9a5b41e92d85ff62adafb87af52660dcf26abddf # main
+    with:
+      needs-json: ${{ toJSON(needs) }}
+      expected-results: |
+        [["scope","success"],["duplicates","${{ ((github.event_name == 'pull_request' || github.event_name == 'merge_group') || (github.event_name == 'push' && github.ref == 'refs/heads/main')) && 'success' || 'skipped' }}"],["dependency-scan","success"],["strict-rust","${{ (needs.scope.outputs.postgres-only != 'true') && 'success' || 'skipped' }}"],["compose-smoke","${{ (needs.scope.outputs.compose == 'true' && (github.event_name != 'workflow_dispatch' || inputs.extended)) && 'success' || 'skipped' }}"],["msrv","${{ (startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && inputs.extended)) && 'success' || 'skipped' }}"],["format","${{ (needs.scope.outputs.postgres-only != 'true') && 'success' || 'skipped' }}"],["clippy","${{ ((needs.scope.outputs.postgres-only != 'true') && ((startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && inputs.extended)) || needs.scope.outputs.compiler-changed == 'true')) && 'success' || 'skipped' }}"],["wasm-check","${{ ((startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && inputs.extended)) || needs.scope.outputs.compiler-changed == 'true' || needs.scope.outputs.browser-toolchain-changed == 'true') && 'success' || 'skipped' }}"],["unit-tests","${{ (needs.scope.outputs.postgres-only != 'true') && 'success' || 'skipped' }}"],["audit","${{ (startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && inputs.extended)) && 'success' || 'skipped' }}"],["leptos-build","${{ ((startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && inputs.extended)) || needs.scope.outputs.compiler-changed == 'true' || needs.scope.outputs.browser-toolchain-changed == 'true') && 'success' || 'skipped' }}"],["docker-build","${{ ((startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && inputs.extended)) || needs.scope.outputs.compiler-changed == 'true' || needs.scope.outputs.browser-toolchain-changed == 'true') && 'success' || 'skipped' }}"],["e2e-tests","${{ ((startsWith(github.ref, 'refs/tags/') || (github.event_name == 'workflow_dispatch' && inputs.extended)) || needs.scope.outputs.compiler-changed == 'true' || needs.scope.outputs.browser-toolchain-changed == 'true') && 'success' || 'skipped' }}"]]

@@ -2,12 +2,13 @@ name: Source quality
 
 on:
   pull_request:
+  merge_group:
   push:
     branches: [main]
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -15,3 +16,13 @@ permissions:
 jobs:
   source-quality:
     uses: codeandsolder/ci-workflows/.github/workflows/source-quality.yml@e729629bbe50587a859aecc7da8d606878490e88 # main
+
+  merge-gate:
+    name: Full-stack source merge gate
+    needs: [source-quality]
+    if: ${{ always() }}
+    uses: codeandsolder/ci-workflows/.github/workflows/merge-gate.yml@9a5b41e92d85ff62adafb87af52660dcf26abddf # main
+    with:
+      needs-json: ${{ toJSON(needs) }}
+      expected-results: |
+        [["source-quality","success"]]

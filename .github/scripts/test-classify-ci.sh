@@ -14,7 +14,7 @@ git -C "$fixture" -c commit.gpgsign=false commit -qm base
 base="$(git -C "$fixture" rev-parse HEAD)"
 assert_scope() {
   : > "$fixture/output"
-  GITHUB_OUTPUT="$fixture/output" bash .github/scripts/classify-ci.sh "$1" "$fixture"
+  GITHUB_OUTPUT="$fixture/output" bash .github/scripts/classify-ci.sh "$1" "$fixture" "${6:-pull_request}" "${7:-refs/pull/1/merge}"
   diff -u <(printf 'postgres-only=%s\ncompose=%s\ncompiler-changed=%s\nbrowser-toolchain-changed=%s\n' "$2" "$3" "$4" "$5") "$fixture/output"
 }
 sed -i s/18-alpine/19-alpine/ "$fixture/docker-compose.yml"
@@ -31,7 +31,10 @@ git -C "$fixture" reset --hard -q "$base"
 printf '# change\n' >> "$fixture/Cargo.toml"
 git -C "$fixture" -c commit.gpgsign=false commit -qam cargo
 assert_scope "$base" false false false false
-assert_scope "" false true false false
+assert_scope "" false true false false workflow_dispatch refs/heads/main
+assert_scope invalid-base false true true true push refs/heads/main
+assert_scope "" false true true true merge_group refs/heads/gh-readonly-queue/main/pr-1
+assert_scope "$base" false false false false push refs/heads/main
 # A native compiler bump is full Rust validation, even when bundled with PostgreSQL.
 git -C "$fixture" reset --hard -q "$base"
 sed -i s/2026-11-19/2026-11-20/ "$fixture/rust-toolchain.toml"
@@ -58,7 +61,7 @@ printf 'FROM scratch\n' > "$fixture/fixture.Dockerfile"
 git -C "$fixture" add fixture.Dockerfile
 git -C "$fixture" -c commit.gpgsign=false commit -qm docker
 assert_scope "$base" false false false true
-if GITHUB_OUTPUT="$fixture/output" bash .github/scripts/classify-ci.sh invalid-base "$fixture" >/dev/null 2>&1; then
+if GITHUB_OUTPUT="$fixture/output" bash .github/scripts/classify-ci.sh invalid-base "$fixture" pull_request refs/pull/1/merge >/dev/null 2>&1; then
   echo 'Invalid base unexpectedly accepted' >&2
   exit 1
 fi
