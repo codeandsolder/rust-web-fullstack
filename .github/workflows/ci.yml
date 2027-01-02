@@ -54,10 +54,10 @@ jobs:
 
   duplicates:
     if: (github.event_name == 'pull_request' || github.event_name == 'merge_group') || (github.event_name == 'push' && github.ref == 'refs/heads/main')
-    uses: codeandsolder/ci-workflows/.github/workflows/clone-regression.yml@e43ace0078ab9b9d44fa6f32ccb84f00dbbac1c9 # main
+    uses: codeandsolder/ci-workflows/.github/workflows/clone-regression.yml@f3a8a86fe782432232c7f3ea3f7a21cd99c92b86 # main
 
   dependency-scan:
-    uses: codeandsolder/ci-workflows/.github/workflows/rust-dependency-gate.yml@e43ace0078ab9b9d44fa6f32ccb84f00dbbac1c9 # main
+    uses: codeandsolder/ci-workflows/.github/workflows/rust-dependency-gate.yml@f3a8a86fe782432232c7f3ea3f7a21cd99c92b86 # main
     with:
       working-directories: '["."]'
 
@@ -65,7 +65,7 @@ jobs:
     name: Strict Rust
     needs: scope
     if: needs.scope.outputs.postgres-only != 'true'
-    uses: codeandsolder/rust-skills2/.github/workflows/strict-rust.yml@76c24e356adda503aea4af491b1ce70ec55afe4a # main
+    uses: codeandsolder/rust-skills2/.github/workflows/strict-rust.yml@00a0d29f68d4ab4ba91c65bca873f18611aa32d0 # main
 
   compose-smoke:
     name: PostgreSQL compose smoke
@@ -108,7 +108,7 @@ jobs:
           rustup run 1.94.1 cargo --version
 
       - name: Setup mandatory sccache
-        uses: codeandsolder/ci-workflows/.github/actions/setup-sccache@e43ace0078ab9b9d44fa6f32ccb84f00dbbac1c9 # main
+        uses: codeandsolder/ci-workflows/.github/actions/setup-sccache@f3a8a86fe782432232c7f3ea3f7a21cd99c92b86 # main
         with:
           rust-toolchain: "1.94.1"
       - name: Check native workspace at MSRV
@@ -120,7 +120,7 @@ jobs:
       - &finalize-rust-cache
         name: Finalize mandatory sccache
         if: always()
-        uses: codeandsolder/ci-workflows/.github/actions/finalize-sccache@e43ace0078ab9b9d44fa6f32ccb84f00dbbac1c9 # main
+        uses: codeandsolder/ci-workflows/.github/actions/finalize-sccache@f3a8a86fe782432232c7f3ea3f7a21cd99c92b86 # main
 
   format:
     name: Format and lockfile consistency
@@ -133,7 +133,7 @@ jobs:
       - &resolve-native-compiler
         name: Resolve native quarantined Rust
         id: compiler
-        uses: codeandsolder/ci-workflows/.github/actions/resolve-rust-toolchain@e43ace0078ab9b9d44fa6f32ccb84f00dbbac1c9 # main
+        uses: codeandsolder/ci-workflows/.github/actions/resolve-rust-toolchain@f3a8a86fe782432232c7f3ea3f7a21cd99c92b86 # main
       - &install-native-compiler
         name: Install native Rust toolchain
         run: |
@@ -143,7 +143,7 @@ jobs:
 
       - &setup-native-cache
         name: Setup mandatory sccache
-        uses: codeandsolder/ci-workflows/.github/actions/setup-sccache@e43ace0078ab9b9d44fa6f32ccb84f00dbbac1c9 # main
+        uses: codeandsolder/ci-workflows/.github/actions/setup-sccache@f3a8a86fe782432232c7f3ea3f7a21cd99c92b86 # main
         with:
           rust-toolchain: "${{ steps.compiler.outputs.channel }}"
       - name: Verify lockfile is current
@@ -241,7 +241,7 @@ jobs:
       # --allow-undefined implicitly, so only a real link exercises that policy.
 
       - name: Setup mandatory sccache
-        uses: codeandsolder/ci-workflows/.github/actions/setup-sccache@e43ace0078ab9b9d44fa6f32ccb84f00dbbac1c9 # main
+        uses: codeandsolder/ci-workflows/.github/actions/setup-sccache@f3a8a86fe782432232c7f3ea3f7a21cd99c92b86 # main
         with:
           rust-toolchain: "${{ steps.compiler.outputs.channel }}"
           cache-scope: ${{ format('{0}:{1}:{2}', github.workflow, github.job, toJSON(matrix)) }}
@@ -430,7 +430,7 @@ jobs:
     name: Full-stack CI merge gate
     needs: [scope, duplicates, dependency-scan, strict-rust, compose-smoke, msrv, format, clippy, wasm-check, unit-tests, audit, leptos-build, docker-build, e2e-tests]
     if: ${{ always() }}
-    uses: codeandsolder/ci-workflows/.github/workflows/merge-gate.yml@e43ace0078ab9b9d44fa6f32ccb84f00dbbac1c9 # main
+    uses: codeandsolder/ci-workflows/.github/workflows/merge-gate.yml@f3a8a86fe782432232c7f3ea3f7a21cd99c92b86 # main
     with:
       needs-json: ${{ toJSON(needs) }}
       expected-results: |
